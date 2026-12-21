@@ -78,6 +78,13 @@ nav a:hover, .ghost:hover { text-decoration: underline; text-underline-offset: 7
 
 .read-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 48px; margin: 44px 0 0; padding: 0; list-style: none; counter-reset: step; }
+.steps li { counter-increment: step; }
+.steps li::before { display: grid; place-items: center; width: 52px; height: 52px; margin-bottom: 20px; border-radius: 16px; background: #ffc94f; font-size: 24px; font-weight: 800; content: counter(step); }
+.steps li:nth-child(1)::before { background: #ff7f66; }
+.steps li:nth-child(3)::before { background: #62c6d6; }
+.steps p { margin-top: 8px; color: var(--soft); }
+
 .bento { display: grid; grid-template-columns: repeat(5, 1fr); gap: 20px; margin-top: 48px; }
 .card { display: flex; flex-direction: column; grid-column: span 2; border-radius: 32px; background: var(--mist); overflow: hidden; }
 .card.wide { grid-column: span 3; }
@@ -145,12 +152,12 @@ details p { max-width: 36em; margin-top: 10px; color: var(--soft); }
   .canvas { aspect-ratio: 4 / 5; max-height: 640px; width: 100%; border-radius: 28px; }
   .count { left: 16px; bottom: 16px; }
   .count b { font-size: 44px; }
-  .bento, .trio, .quotes, .plans, .faq { grid-template-columns: 1fr; }
+  .steps, .bento, .trio, .quotes, .plans, .faq { grid-template-columns: 1fr; }
   .card, .card.wide { grid-column: auto; }
   .card > img { height: 240px; }
   .themes { margin-top: 92px; padding: 80px 0; }
   .trio img { aspect-ratio: 3 / 2; }
-  .quotes, .faq { gap: 36px; }
+  .steps, .quotes, .faq { gap: 36px; }
   .end { margin-top: 92px; padding: 88px 0 260px; }
   .foot { flex-direction: column; align-items: flex-start; gap: 14px; }
 }
