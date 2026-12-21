@@ -16,7 +16,7 @@
 
 ## 시험
 
-PR을 열거나 `main`에 넣을 때마다 GitHub Actions가 시험해요. 직접 돌리려면 Node.js 22 이상에서 아래 명령을 써요.
+PR을 열거나 `main`에 넣을 때마다 GitHub Actions가 시험해요. 직접 돌리려면 Node.js 22(22.22 이상)나 24(24.8 이상)에서 아래 명령을 써요.
 
 ```sh
 npm ci
