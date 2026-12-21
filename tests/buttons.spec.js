@@ -8,6 +8,8 @@ const STAGES = {
   "일 년": { map: "map-year.svg", count: "91% 골목 508개를 칠했어요" },
 };
 
+const FIRST_STAGE = "한 달";
+
 // 반드시 있어야 하는 요금제와 그때 보이는 금액
 const PLANS = {
   "한 동네": { 매달: "0원", 매년: "0원" },
@@ -15,15 +17,19 @@ const PLANS = {
   함께: { 매달: "6,900원 한 달", 매년: "69,000원 일 년" },
 };
 
+// 조금이라도 보이는 지도를 모두 읽어요. 다 보이면 opacity가 1이에요
 const visibleMaps = (page) =>
   page.locator(".canvas img").evaluateAll((maps) =>
     maps
-      .filter((map) => {
-        const { opacity, visibility } = getComputedStyle(map);
-        return opacity === "1" && visibility === "visible" && map.checkVisibility() && map.naturalWidth > 0;
-      })
-      .map((map) => ({ alt: map.alt, file: map.src.split("/").pop() })),
+      .filter((map) => map.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && map.naturalWidth > 0)
+      .map((map) => ({ alt: map.alt, file: map.src.split("/").pop(), opacity: getComputedStyle(map).opacity })),
   );
+
+async function expectStage(page, name) {
+  const { map, count } = STAGES[name];
+  await expect.poll(() => visibleMaps(page), `${name}: 보이는 지도`).toEqual([{ alt: `${name} 동안 칠한 지도`, file: map, opacity: "1" }]);
+  await expect.soft(page.locator(".count")).toHaveText(count, { useInnerText: true });
+}
 
 // 누른 버튼만 "true"이고 나머지는 "false"예요
 async function expectPressed(group, name) {
@@ -37,6 +43,7 @@ async function readPrices(page) {
     cards.map((card) => [card.querySelector("h3").innerText.trim(), card.querySelector(".price").innerText.replace(/\s+/g, " ").trim()]),
   );
   for (const [plan, price] of plans) expect.soft(price, `${plan}: 금액 모양`).toMatch(/^(0원|[1-9]\d{0,2}(,\d{3})*원 (한 달|일 년))$/);
+  expect(new Set(plans.map(([plan]) => plan)).size, "요금제 이름이 겹치지 않아요").toBe(plans.length);
   return Object.fromEntries(plans);
 }
 
@@ -52,12 +59,13 @@ test.afterEach(async ({ page }) => {
   expect(page.errors, "페이지 오류").toEqual([]);
 });
 
-test("기간 버튼: 하루, 한 달, 일 년의 지도와 숫자가 맞아요", async ({ page }) => {
+test("기간 버튼: 처음과 누른 뒤에 하루, 한 달, 일 년의 지도와 숫자가 맞아요", async ({ page }) => {
   const group = page.getByRole("group", { name: "걸은 기간" });
-  for (const [name, { map, count }] of Object.entries(STAGES)) {
+  await expectPressed(group, FIRST_STAGE);
+  await expectStage(page, FIRST_STAGE);
+  for (const name of Object.keys(STAGES)) {
     await group.getByRole("button", { name, exact: true }).click();
-    await expect.poll(async () => (await visibleMaps(page)).map(({ file }) => file), `${name}: 보이는 지도`).toEqual([map]);
-    await expect.soft(page.locator(".count")).toHaveText(count, { useInnerText: true });
+    await expectStage(page, name);
   }
 });
 
@@ -69,8 +77,8 @@ test("기간 버튼: 모든 버튼이 자기 지도 하나만 보여 주고, 기
     await button.click();
     await expectPressed(group, name);
     await expect.soft
-      .poll(async () => (await visibleMaps(page)).map(({ alt }) => alt), { message: `${name}: 보이는 지도`, timeout: 2000 })
-      .toEqual([`${name} 동안 칠한 지도`]);
+      .poll(async () => (await visibleMaps(page)).map(({ alt, opacity }) => [alt, opacity]), { message: `${name}: 보이는 지도`, timeout: 2000 })
+      .toEqual([[`${name} 동안 칠한 지도`, "1"]]);
     percents.push(parseInt(await page.locator("[data-percent]").innerText(), 10));
   }
   expect(percents.length).toBeGreaterThanOrEqual(Object.keys(STAGES).length);
