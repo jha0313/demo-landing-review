@@ -25,10 +25,19 @@ const visibleMaps = (page) =>
       .map((map) => ({ alt: map.alt, file: map.currentSrc.split("/").pop(), opacity: getComputedStyle(map).opacity })),
   );
 
+// 요소와 그 안의 글이 모두 보일 때만 글을 읽어요
+const readShown = (locator) =>
+  locator.evaluateAll((nodes) =>
+    nodes.map((node) => {
+      const shown = [node, ...node.children].every((part) => part.checkVisibility({ visibilityProperty: true, opacityProperty: true }));
+      return shown ? node.innerText.replace(/\s+/g, " ").trim() : "보이지 않아요";
+    }),
+  );
+
 async function expectStage(page, name) {
   const { map, count } = STAGES[name];
   await expect.poll(() => visibleMaps(page), `${name}: 보이는 지도`).toEqual([{ alt: `${name} 동안 칠한 지도`, file: map, opacity: "1" }]);
-  await expect.soft(page.locator(".count")).toHaveText(count, { useInnerText: true });
+  expect.soft(await readShown(page.locator(".count")), `${name}: 보이는 숫자`).toEqual([count]);
 }
 
 // 누른 버튼만 "true"이고 나머지는 "false"예요
@@ -39,15 +48,12 @@ async function expectPressed(group, name) {
 
 // 요금제마다 화면에 보이는 금액을 읽어요. 금액이 없거나 모양이 다르면 실패해요
 async function readPrices(page) {
-  const plans = await page.locator(".plan").evaluateAll((cards) =>
-    cards.map((card) => {
-      const price = card.querySelector(".price");
-      const shown = [price, ...price.children].every((node) => node.checkVisibility({ visibilityProperty: true, opacityProperty: true }));
-      return [card.querySelector("h3").innerText.trim(), shown ? price.innerText.replace(/\s+/g, " ").trim() : "보이지 않아요"];
-    }),
-  );
+  const names = await readShown(page.locator(".plan h3"));
+  const prices = await readShown(page.locator(".plan .price"));
+  expect(prices.length, "요금제마다 금액이 하나 있어요").toBe(names.length);
+  const plans = names.map((name, index) => [name, prices[index]]);
   for (const [plan, price] of plans) expect.soft(price, `${plan}: 금액 모양`).toMatch(/^(0원|[1-9]\d{0,2}(,\d{3})*원 (한 달|일 년))$/);
-  expect(new Set(plans.map(([plan]) => plan)).size, "요금제 이름이 겹치지 않아요").toBe(plans.length);
+  expect(new Set(names).size, "요금제 이름이 겹치지 않아요").toBe(plans.length);
   return Object.fromEntries(plans);
 }
 

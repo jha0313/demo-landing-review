@@ -155,6 +155,12 @@ details p { max-width: 36em; margin-top: 10px; color: var(--soft); }
   .foot { flex-direction: column; align-items: flex-start; gap: 14px; }
 }
 
+/* 바탕색을 쓸 수 없는 화면에서도 막대, 고른 버튼, 카드를 구분해요 */
+@media (forced-colors: active) {
+  .bars i, .card, .count { border: 2px solid CanvasText; }
+  .tabs button[aria-pressed="true"] { outline: 3px solid Highlight; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   * { transition: none !important; }
