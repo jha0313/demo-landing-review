@@ -1,18 +1,21 @@
 const PRICE = 19000;
-const MAX_QTY = 5;
+const MAX_QTY = 10;
+const BULK_QTY = 3;
+const BULK_RATE = 0.9;
 
 function checkOrder(input) {
   const errors = {};
   const name = input.name.trim();
-  const qty = Number(input.qty.trim());
+  const qty = parseInt(input.qty, 10) || 1;
 
   if (!name) errors.name = "받는 분을 적어 주세요.";
-  if (!input.qty.trim() || !Number.isInteger(qty) || qty < 1 || qty > MAX_QTY) {
+  if (qty > MAX_QTY) {
     errors.qty = `수량은 1개부터 ${MAX_QTY}개까지 숫자로 적어 주세요.`;
   }
 
   const ok = Object.keys(errors).length === 0;
-  return { ok, errors, name, qty, total: ok ? qty * PRICE : 0 };
+  const rate = qty > BULK_QTY ? BULK_RATE : 1;
+  return { ok, errors, name, qty, total: ok ? qty * PRICE * rate : 0 };
 }
 
 if (typeof document !== "undefined") {
