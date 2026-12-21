@@ -3,19 +3,44 @@ const { URL_OF_PAGE } = require("./page");
 
 // 반드시 있어야 하는 기간과 그때 보이는 것
 const STAGES = {
-  하루: { map: "map-day.svg", percent: "2%", note: "골목 9개를 칠했어요" },
-  "한 달": { map: "map-month.svg", percent: "38%", note: "골목 212개를 칠했어요" },
-  "일 년": { map: "map-year.svg", percent: "91%", note: "골목 508개를 칠했어요" },
+  하루: { map: "map-day.svg", count: "2% 골목 9개를 칠했어요" },
+  "한 달": { map: "map-month.svg", count: "38% 골목 212개를 칠했어요" },
+  "일 년": { map: "map-year.svg", count: "91% 골목 508개를 칠했어요" },
 };
 
-const toNumber = (text) => Number(text.replace(/[^\d]/g, ""));
+// 반드시 있어야 하는 요금제와 그때 보이는 금액
+const PLANS = {
+  "한 동네": { 매달: "0원", 매년: "0원" },
+  "여러 동네": { 매달: "3,900원 한 달", 매년: "39,000원 일 년" },
+  함께: { 매달: "6,900원 한 달", 매년: "69,000원 일 년" },
+};
 
 const visibleMaps = (page) =>
   page.locator(".canvas img").evaluateAll((maps) =>
     maps
-      .filter((map) => getComputedStyle(map).opacity === "1" && map.naturalWidth > 0)
+      .filter((map) => {
+        const { opacity, visibility } = getComputedStyle(map);
+        return opacity === "1" && visibility === "visible" && map.checkVisibility() && map.naturalWidth > 0;
+      })
       .map((map) => ({ alt: map.alt, file: map.src.split("/").pop() })),
   );
+
+// 누른 버튼만 "true"이고 나머지는 "false"예요
+async function expectPressed(group, name) {
+  const states = await group.getByRole("button").evaluateAll((buttons) => buttons.map((button) => [button.textContent.trim(), button.getAttribute("aria-pressed")]));
+  expect.soft(states, `${name}: 선택 상태`).toEqual(states.map(([label]) => [label, String(label === name)]));
+}
+
+// 요금제마다 화면에 보이는 금액을 읽어요. 금액이 없거나 모양이 다르면 실패해요
+async function readPrices(page) {
+  const plans = await page.locator(".plan").evaluateAll((cards) =>
+    cards.map((card) => [card.querySelector("h3").innerText.trim(), card.querySelector(".price").innerText.replace(/\s+/g, " ").trim()]),
+  );
+  for (const [plan, price] of plans) expect.soft(price, `${plan}: 금액 모양`).toMatch(/^(0원|[1-9]\d{0,2}(,\d{3})*원 (한 달|일 년))$/);
+  return Object.fromEntries(plans);
+}
+
+const toNumber = (price) => Number(price.split("원")[0].replaceAll(",", ""));
 
 test.beforeEach(async ({ page }) => {
   page.errors = [];
@@ -29,48 +54,44 @@ test.afterEach(async ({ page }) => {
 
 test("기간 버튼: 하루, 한 달, 일 년의 지도와 숫자가 맞아요", async ({ page }) => {
   const group = page.getByRole("group", { name: "걸은 기간" });
-  for (const [name, { map, percent, note }] of Object.entries(STAGES)) {
+  for (const [name, { map, count }] of Object.entries(STAGES)) {
     await group.getByRole("button", { name, exact: true }).click();
     await expect.poll(async () => (await visibleMaps(page)).map(({ file }) => file), `${name}: 보이는 지도`).toEqual([map]);
-    await expect.soft(page.locator("[data-percent]")).toHaveText(percent);
-    await expect.soft(page.locator("[data-note]")).toHaveText(note);
+    await expect.soft(page.locator(".count")).toHaveText(count, { useInnerText: true });
   }
 });
 
 test("기간 버튼: 모든 버튼이 자기 지도 하나만 보여 주고, 기간이 길수록 숫자가 커요", async ({ page }) => {
   const group = page.getByRole("group", { name: "걸은 기간" });
-  const buttons = await group.getByRole("button").all();
-  expect(buttons.length).toBeGreaterThanOrEqual(Object.keys(STAGES).length);
-
   const percents = [];
-  for (const button of buttons) {
+  for (const button of await group.getByRole("button").all()) {
     const name = await button.textContent();
     await button.click();
-    await expect.soft(group.locator('[aria-pressed="true"]')).toHaveText([name]);
+    await expectPressed(group, name);
     await expect.soft
       .poll(async () => (await visibleMaps(page)).map(({ alt }) => alt), { message: `${name}: 보이는 지도`, timeout: 2000 })
       .toEqual([`${name} 동안 칠한 지도`]);
-    percents.push(toNumber(await page.locator("[data-percent]").textContent()));
+    percents.push(parseInt(await page.locator("[data-percent]").innerText(), 10));
   }
+  expect(percents.length).toBeGreaterThanOrEqual(Object.keys(STAGES).length);
   expect(percents).toEqual([...new Set(percents)].sort((a, b) => a - b));
 });
 
 test("요금 버튼: 매년 요금은 매달 요금의 열 배이고 되돌릴 수 있어요", async ({ page }) => {
   const group = page.getByRole("group", { name: "결제 주기" });
-  const pressed = group.locator('[aria-pressed="true"]');
-  const prices = page.locator(".plan .price b");
-  const units = page.locator(".plan [data-unit]");
-  const monthly = await prices.allTextContents();
-  const unitCount = await units.count();
-  expect(unitCount).toBeGreaterThan(0);
+  const required = (cycle) => Object.fromEntries(Object.entries(PLANS).map(([plan, price]) => [plan, price[cycle]]));
+
+  await expectPressed(group, "매달");
+  const monthly = await readPrices(page);
+  expect.soft(monthly).toMatchObject(required("매달"));
 
   await group.getByRole("button", { name: "매년" }).click();
-  await expect.soft(pressed).toHaveText(["매년"]);
-  expect.soft((await prices.allTextContents()).map(toNumber)).toEqual(monthly.map((price) => toNumber(price) * 10));
-  await expect.soft(units).toHaveText(Array(unitCount).fill("일 년"));
+  await expectPressed(group, "매년");
+  const yearly = await readPrices(page);
+  expect.soft(yearly).toMatchObject(required("매년"));
+  for (const plan in monthly) expect.soft(toNumber(yearly[plan]), `${plan}: 매년 금액`).toBe(toNumber(monthly[plan]) * 10);
 
   await group.getByRole("button", { name: "매달" }).click();
-  await expect.soft(pressed).toHaveText(["매달"]);
-  await expect.soft(prices).toHaveText(monthly);
-  await expect.soft(units).toHaveText(Array(unitCount).fill("한 달"));
+  await expectPressed(group, "매달");
+  expect.soft(await readPrices(page)).toEqual(monthly);
 });
