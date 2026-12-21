@@ -1,5 +1,6 @@
 const STAGES = {
   day: { percent: "2%", note: "골목 9개를 칠했어요" },
+  week: { percent: "11%", note: "골목 58개를 칠했어요" },
   month: { percent: "38%", note: "골목 212개를 칠했어요" },
   year: { percent: "91%", note: "골목 508개를 칠했어요" },
 };
