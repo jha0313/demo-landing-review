@@ -6,7 +6,8 @@
 
 - `index.html`: 제품 소개, 기능, 요금, 질문
 - `assets/style.css`: 모양. 넓이 960px 이하에서는 한 줄로 쌓아요.
-- `assets/app.js`: 걸은 기간 버튼과 요금 주기 버튼
+- `assets/app.js`: 걸은 기간 버튼
+- `assets/pricing.js`: 요금 주기 버튼과 요금 계산
 - `assets/*.svg`: 지도 그림. 실제 장소가 아니라 지어낸 동네예요.
 - `assets/wanted-sans.woff2`: 글꼴. SIL Open Font License 1.1을 따라요(`assets/wanted-sans-OFL.txt`).
 
