@@ -22,7 +22,7 @@ const visibleMaps = (page) =>
   page.locator(".canvas img").evaluateAll((maps) =>
     maps
       .filter((map) => map.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && map.naturalWidth > 0)
-      .map((map) => ({ alt: map.alt, file: map.src.split("/").pop(), opacity: getComputedStyle(map).opacity })),
+      .map((map) => ({ alt: map.alt, file: map.currentSrc.split("/").pop(), opacity: getComputedStyle(map).opacity })),
   );
 
 async function expectStage(page, name) {
@@ -40,7 +40,11 @@ async function expectPressed(group, name) {
 // 요금제마다 화면에 보이는 금액을 읽어요. 금액이 없거나 모양이 다르면 실패해요
 async function readPrices(page) {
   const plans = await page.locator(".plan").evaluateAll((cards) =>
-    cards.map((card) => [card.querySelector("h3").innerText.trim(), card.querySelector(".price").innerText.replace(/\s+/g, " ").trim()]),
+    cards.map((card) => {
+      const price = card.querySelector(".price");
+      const shown = [price, ...price.children].every((node) => node.checkVisibility({ visibilityProperty: true, opacityProperty: true }));
+      return [card.querySelector("h3").innerText.trim(), shown ? price.innerText.replace(/\s+/g, " ").trim() : "보이지 않아요"];
+    }),
   );
   for (const [plan, price] of plans) expect.soft(price, `${plan}: 금액 모양`).toMatch(/^(0원|[1-9]\d{0,2}(,\d{3})*원 (한 달|일 년))$/);
   expect(new Set(plans.map(([plan]) => plan)).size, "요금제 이름이 겹치지 않아요").toBe(plans.length);
