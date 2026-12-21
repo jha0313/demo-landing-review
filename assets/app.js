@@ -17,12 +17,3 @@ for (const button of document.querySelectorAll("button[data-stage]")) {
     document.querySelector("[data-note]").textContent = note;
   });
 }
-
-for (const button of document.querySelectorAll("button[data-cycle]")) {
-  button.addEventListener("click", () => {
-    const cycle = button.dataset.cycle;
-    press(button);
-    for (const price of document.querySelectorAll(".price b[data-month]")) price.textContent = price.dataset[cycle];
-    for (const unit of document.querySelectorAll("[data-unit]")) unit.textContent = cycle === "month" ? "한 달" : "일 년";
-  });
-}
