@@ -26,8 +26,8 @@ h3 { font-size: 20px; }
 a { color: inherit; }
 :focus-visible { outline: 3px solid #2f7dd1; outline-offset: 3px; }
 
-.wrap { width: 100%; max-width: 1080px; margin: 0 auto; padding: 0 24px; }
-.narrow { max-width: 680px; }
+.wrap { width: 1320px; margin: 0 auto; padding: 0 24px; }
+.narrow { width: 680px; }
 
 .top { background: var(--night); color: #fff; }
 .top-row { display: flex; align-items: center; gap: 28px; min-height: 68px; }
@@ -60,7 +60,7 @@ nav a:hover, .text-link:hover { text-decoration-thickness: 2px; }
 
 .section { padding: 76px 0; }
 .tint { background: var(--mist); }
-.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 30px; }
+.grid { display: grid; grid-template-columns: repeat(3, 410px); gap: 21px; margin-top: 30px; }
 .card { padding: 26px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
 .card p { margin-top: 10px; color: var(--soft); }
 .card .price { color: var(--ink); font-size: 27px; font-weight: 800; }
@@ -83,7 +83,7 @@ details p { margin-top: 10px; color: var(--soft); }
 @media (max-width: 720px) {
   .top-row { flex-wrap: wrap; gap: 8px 20px; padding-top: 12px; padding-bottom: 12px; }
   nav { order: 3; width: 100%; }
-  .hero-row, .grid { grid-template-columns: 1fr; }
+  .hero-row { grid-template-columns: 1fr; }
   .hero h1 { font-size: 40px; }
   .section { padding: 52px 0; }
   h2 { font-size: 26px; }
