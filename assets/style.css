@@ -94,7 +94,8 @@ nav a:hover, .ghost:hover { text-decoration: underline; text-underline-offset: 7
 .bars li:nth-child(6) i { background: #ffd968; }
 
 .themes { margin-top: 136px; padding: 112px 0; background: var(--mist); }
-.trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 48px; }
+.themes .wrap { max-width: 1440px; }
+.trio { display: grid; grid-template-columns: repeat(3, 445px); gap: 20px; margin-top: 48px; }
 .trio img { width: 100%; aspect-ratio: 1 / 1; border-radius: 32px; object-fit: cover; }
 .trio figcaption { margin-top: 16px; font-size: 20px; font-weight: 750; }
 
